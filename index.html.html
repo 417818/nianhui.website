@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摇一摇抽奖活动</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #ff4b4b, #ff0000);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            width: 100%;
+        }
+        
+        .header h1 {
+            font-family: "华文行楷", "STXingkai", "Xingkai SC", cursive;
+            font-size: 50px;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        
+        .content-container {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 1200px;
+            justify-content: center;
+        }
+        
+        .qr-container {
+            width: 300px;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .qr-container h2 {
+            margin-bottom: 20px;
+            color: #ff4b4b;
+            text-align: center;
+        }
+        
+        .qr-code {
+            width: 200px;
+            height: 200px;
+            background-color: #f5f5f5;
+            border-radius: 10px;
+            margin: 10px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        
+        .qr-code img {
+            max-width: 100%;
+            max-height: 100%;
+        }
+        
+        .qr-instruction {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+        }
+        
+        .main-container {
+            width: 800px;
+            height: 500px;
+            background-color: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .chart-container {
+            flex: 1;
+            position: relative;
+        }
+        
+        .control-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 1130px;
+        }
+        
+        .timer-control {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .timer-control input {
+            width: 80px;
+            padding: 10px;
+            border: 2px solid #ff4b4b;
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: center;
+        }
+        
+        button {
+            background-color: #ff4b4b;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            background-color: #ff0000;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .status {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff4b4b;
+        }
+        
+        .shake-count {
+            font-size: 18px;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .instructions {
+            color: white;
+            margin-top: 20px;
+            text-align: center;
+            max-width: 800px;
+            line-height: 1.6;
+        }
+        
+        .user-info {
+            margin-top: 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #ff4b4b;
+        }
+        
+        @media (max-width: 1100px) {
+            .content-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .qr-container, .main-container {
+                width: 95%;
+            }
+            
+            .main-container {
+                height: 400px;
+            }
+            
+            .header h1 {
+                font-size: 36px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 28px;
+            }
+            
+            .control-panel {
+                flex-direction: column;
+                gap: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>勇创一流，永不满足</h1>
+    </div>
+    
+    <div class="content-container">
+        <div class="qr-container">
+            <h2>微信扫码参与</h2>
+            <div class="qr-code">
+                <!-- 模拟微信二维码 -->
+                <div style="text-align: center; padding: 10px;">
+                    <div style="width: 160px; height: 160px; background: #fff; border: 1px solid #ddd; display: flex; align-items: center; justify-content: center; margin: 0 auto;">
+                        <div style="font-size: 14px; color: #333;">微信二维码<br>扫描区域</div>
+                    </div>
+                    <div style="font-size: 12px; margin-top: 10px;">使用微信扫描二维码参与活动</div>
+                </div>
+            </div>
+            <div class="qr-instruction">
+                使用微信扫描上方二维码<br>即可参与摇一摇抽奖活动
+            </div>
+            <div class="user-info" id="userInfo">
+                等待用户扫码参与...
+            </div>
+        </div>
+        
+        <div class="main-container">
+            <div class="chart-container">
+                <canvas id="rankingChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="control-panel">
+        <div class="timer-control">
+            <span>限时(秒):</span>
+            <input type="number" id="timeLimit" value="60" min="10" max="300">
+            <button id="startBtn">开始活动</button>
+            <button id="resetBtn">重置</button>
+        </div>
+        <div class="status" id="status">活动未开始</div>
+        <div class="shake-count">您已摇动: <span id="userShakes">0</span> 次</div>
+    </div>
+    
+    <div class="instructions">
+        <p>活动说明：使用微信扫描二维码参与活动，摇动手机增加摇动次数，摇动次数越多中奖几率越高！</p>
+        <p>注意：请在安全环境下参与活动，避免剧烈摇动造成意外。</p>
+    </div>
+
+    <script>
+        // 模拟用户数据 - 前十用户
+        let users = [
+            { name: "奋斗的小明", shakes: 0 },
+            { name: "快乐的小红", shakes: 0 },
+            { name: "坚持的小刚", shakes: 0 },
+            { name: "努力的小丽", shakes: 0 },
+            { name: "拼搏的小强", shakes: 0 },
+            { name: "追梦的小芳", shakes: 0 },
+            { name: "进取的小华", shakes: 0 },
+            { name: "阳光的小杰", shakes: 0 },
+            { name: "勇敢的小燕", shakes: 0 },
+            { name: "创新的小伟", shakes: 0 }
+        ];
+        
+        // 当前参与用户
+        let currentUser = null;
+        let isActive = false;
+        let timer = null;
+        let timeLeft = 0;
+        let chart = null;
+        
+        // 初始化图表
+        function initChart() {
+            const ctx = document.getElementById('rankingChart').getContext('2d');
+            
+            // 排序用户数据
+            const sortedUsers = [...users].sort((a, b) => b.shakes - a.shakes);
+            const labels = sortedUsers.map(user => user.name);
+            const data = sortedUsers.map(user => user.shakes);
+            
+            // 设置不同的颜色
+            const backgroundColors = sortedUsers.map(user => 
+                user === currentUser ? '#ff4b4b' : '#3498db'
+            );
+            
+            chart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '摇动次数',
+                        data: data,
+                        backgroundColor: backgroundColors,
+                        borderColor: backgroundColors.map(color => color.replace('0.8', '1')),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: '摇动次数'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: '参与者'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        title: {
+                            display: true,
+                            text: '实时摇一摇排名（前十用户）',
+                            font: {
+                                size: 18
+                            }
+                        }
+                    },
+                    animation: {
+                        duration: 500
+                    }
+                }
+            });
+        }
+        
+        // 更新图表
+        function updateChart() {
+            // 排序用户数据
+            const sortedUsers = [...users].sort((a, b) => b.shakes - a.shakes);
+            const labels = sortedUsers.map(user => user.name);
+            const data = sortedUsers.map(user => user.shakes);
+            
+            // 设置不同的颜色
+            const backgroundColors = sortedUsers.map(user => 
+                user === currentUser ? '#ff4b4b' : '#3498db'
+            );
+            
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = data;
+            chart.data.datasets[0].backgroundColor = backgroundColors;
+            chart.data.datasets[0].borderColor = backgroundColors.map(color => color.replace('0.8', '1'));
+            
+            chart.update();
+        }
+        
+        // 模拟用户扫码参与
+        function simulateUserParticipation() {
+            if (currentUser) return; // 如果已有用户参与，则不重复
+            
+            // 随机选择一个用户作为当前参与者
+            const randomIndex = Math.floor(Math.random() * users.length);
+            currentUser = users[randomIndex];
+            
+            document.getElementById('userInfo').textContent = `当前用户: ${currentUser.name}`;
+            document.getElementById('userShakes').textContent = currentUser.shakes;
+            
+            alert(`欢迎 ${currentUser.name} 参与活动！`);
+        }
+        
+        // 开始活动
+        function startActivity() {
+            if (isActive) return;
+            
+            if (!currentUser) {
+                alert("请先扫码参与活动！");
+                return;
+            }
+            
+            const timeLimit = parseInt(document.getElementById('timeLimit').value);
+            if (isNaN(timeLimit) || timeLimit < 10) {
+                alert("请设置合理的限时时间（至少10秒）");
+                return;
+            }
+            
+            isActive = true;
+            timeLeft = timeLimit;
+            document.getElementById('status').textContent = `活动进行中 - 剩余时间: ${timeLeft}秒`;
+            document.getElementById('startBtn').textContent = "活动中...";
+            document.getElementById('startBtn').disabled = true;
+            
+            // 随机增加其他用户的摇动次数
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('status').textContent = `活动进行中 - 剩余时间: ${timeLeft}秒`;
+                
+                // 随机增加其他用户的摇动次数
+                users.forEach(user => {
+                    if (user !== currentUser && Math.random() > 0.7) {
+                        user.shakes += Math.floor(Math.random() * 3) + 1;
+                    }
+                });
+                
+                updateChart();
+                
+                if (timeLeft <= 0) {
+                    endActivity();
+                }
+            }, 1000);
+        }
+        
+        // 结束活动
+        function endActivity() {
+            clearInterval(timer);
+            isActive = false;
+            document.getElementById('status').textContent = "活动已结束";
+            document.getElementById('startBtn').textContent = "开始活动";
+            document.getElementById('startBtn').disabled = false;
+            
+            // 显示中奖信息
+            const sortedUsers = [...users].sort((a, b) => b.shakes - a.shakes);
+            const winner = sortedUsers[0];
+            setTimeout(() => {
+                alert(`活动结束！恭喜 ${winner.name} 以 ${winner.shakes} 次摇动获得第一名！`);
+            }, 500);
+        }
+        
+        // 重置活动
+        function resetActivity() {
+            clearInterval(timer);
+            isActive = false;
+            users.forEach(user => user.shakes = 0);
+            document.getElementById('userShakes').textContent = "0";
+            document.getElementById('status').textContent = "活动未开始";
+            document.getElementById('startBtn').textContent = "开始活动";
+            document.getElementById('startBtn').disabled = false;
+            updateChart();
+        }
+        
+        // 检测摇动
+        function handleShake() {
+            if (!isActive || !currentUser) return;
+            
+            // 更新当前用户的摇动次数
+            currentUser.shakes++;
+            document.getElementById('userShakes').textContent = currentUser.shakes;
+            updateChart();
+        }
+        
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart();
+            
+            // 事件监听
+            document.getElementById('startBtn').addEventListener('click', startActivity);
+            document.getElementById('resetBtn').addEventListener('click', resetActivity);
+            
+            // 模拟扫码参与
+            document.querySelector('.qr-code').addEventListener('click', simulateUserParticipation);
+            
+            // 模拟摇动事件（实际应用中应使用DeviceMotion API）
+            document.addEventListener('click', function() {
+                // 在实际应用中，这里应该监听设备的运动事件
+                // 为演示目的，我们使用点击事件来模拟摇动
+                handleShake();
+            });
+            
+            // 实际摇动检测代码（注释状态，因为需要用户授权和设备支持）
+            /*
+            if (window.DeviceMotionEvent) {
+                let lastShakeTime = 0;
+                const threshold = 15; // 摇动阈值
+                
+                window.addEventListener('devicemotion', function(e) {
+                    const acceleration = e.accelerationIncludingGravity;
+                    const currentTime = new Date().getTime();
+                    
+                    if ((currentTime - lastShakeTime) > 1000) { // 防止过于频繁
+                        const x = acceleration.x;
+                        const y = acceleration.y;
+                        const z = acceleration.z;
+                        
+                        const intensity = Math.sqrt(x*x + y*y + z*z);
+                        
+                        if (intensity > threshold) {
+                            lastShakeTime = currentTime;
+                            handleShake();
+                        }
+                    }
+                });
+            } else {
+                alert("您的设备不支持摇一摇功能");
+            }
+            */
+        });
+    </script>
+</body>
+</html>
